@@ -24,6 +24,7 @@ const replayPlayer = new ReplayScheduler(engine);
 
 const state = {
   audioReady: false,
+  keysEnabled: true,
   taal: getTaal("teentaal"),
   bpm: 80,
   playing: false,
@@ -32,6 +33,7 @@ const state = {
   lesson: getLesson("l01"),
   lessonPhase: "idle", // idle | listening | responding | graded
   attempt: [],
+  lessonRecStart: 0,
   attemptTimer: null,
   lessonGeneration: 0,
   replayGeneration: 0,
@@ -116,6 +118,10 @@ function buildKeyboard() {
       e.preventDefault();
       strike(bol.id, 1);
     });
+    // detail is 0 only for keyboard activation, so pointer users never double fire.
+    btn.addEventListener("click", (e) => {
+      if (e.detail === 0) strike(bol.id, 1);
+    });
     host.append(btn);
     keyButtons.set(bol.id, btn);
   }
@@ -144,6 +150,7 @@ const CODE_TO_BOL = new Map(BOLS.map((b) => [b.code, b.id]));
 
 document.addEventListener("keydown", (e) => {
   if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!state.keysEnabled) return;
   const target = e.target;
   if (target instanceof Element) {
     const tag = target.tagName;
@@ -156,6 +163,17 @@ document.addEventListener("keydown", (e) => {
   e.preventDefault();
   strike(bolId, 1);
 });
+
+function bindKeysToggle() {
+  const input = $("ctl-keys");
+  if (!input) return;
+  input.addEventListener("change", () => {
+    state.keysEnabled = input.checked;
+    srStatus(state.keysEnabled
+      ? "Home row keys fire strokes again."
+      : "Home row keys are off. The buttons and pointer still play.");
+  });
+}
 
 /* The plain sight rack */
 
@@ -388,6 +406,7 @@ function highlightWheelBeat(activeBeat) {
       dot.setAttribute("fill", "var(--color-lamp)");
       dot.setAttribute("stroke", "var(--color-brass-bright)");
     } else {
+      const isKhaliBeat = taal.khali.includes(i);
       dot.setAttribute("r", isSamBeat ? "6.2" : isTaaliBeat ? "4.8" : "3.6");
       dot.setAttribute(
         "fill",
@@ -395,9 +414,17 @@ function highlightWheelBeat(activeBeat) {
           ? "var(--color-vermilion)"
           : isTaaliBeat
             ? "var(--color-brass)"
-            : taal.khali.includes(i)
+            : isKhaliBeat
               ? "var(--color-curtain)"
               : "var(--color-line)"
+      );
+      dot.setAttribute(
+        "stroke",
+        isSamBeat
+          ? "var(--color-brass-bright)"
+          : isKhaliBeat
+            ? "var(--color-muted)"
+            : "var(--color-curtain)"
       );
     }
   }
@@ -766,6 +793,7 @@ function bindRecorder() {
 /* Boot */
 
 buildKeyboard();
+bindKeysToggle();
 bindRack();
 buildTaalChoices();
 buildLamps();

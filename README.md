@@ -28,6 +28,6 @@ Open `http://localhost:8080`. Sound begins only after an explicit user gesture.
 - `js/audio/` contains the three AudioWorklet modal synthesis processors (`worklet.js`), the main-thread Web Audio graph (`engine.js`), the lookahead taal scheduler (`scheduler.js`), and the take replay scheduler (`replay.js`).
 - `js/app.js`, `css/tokens.css`, `css/style.css`, and `index.html` implement the Hindustani classical studio interface.
 
-`npm test` runs `162` automated `node:test` cases across `11` test files, verifying native-worklet-shaped global clock behavior, modal DSP output, voice lifetime caps, 64+ cycle scheduling, phase-preserving tempo changes, timer ownership and cancellation, all twelve practice timelines, scoring tolerances, and DOM/CSS hygiene.
+`npm test` runs `175` automated `node:test` cases across `12` test files, verifying native-worklet-shaped global clock behavior, modal DSP output, voice lifetime caps, 64+ cycle scheduling, phase-preserving tempo changes, timer ownership and cancellation, all twelve practice timelines, scoring tolerances, and DOM/CSS hygiene.
 
 MIT license. Copyright (c) 2026 Aariv Patel.

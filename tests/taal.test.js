@@ -125,3 +125,55 @@ test("first taali must be the sam", () => {
   const v = validateTaal(broken);
   assert.ok(!v.ok);
 });
+
+test("non integer beat counts and vibhag lengths are caught", () => {
+  const badBeats = validateTaal({ id: "x", beats: 8.5, vibhags: [4, 4], taali: [0], khali: [], theka: Array(9).fill("na") });
+  assert.ok(!badBeats.ok);
+  const badVibhag = validateTaal({ id: "x", beats: 8, vibhags: [4.5, 3.5], taali: [0], khali: [], theka: Array(8).fill("na") });
+  assert.ok(!badVibhag.ok);
+});
+
+test("duplicate taali or khali beats are caught", () => {
+  const dupTaali = validateTaal({ id: "x", beats: 8, vibhags: [4, 4], taali: [0, 0], khali: [4], theka: Array(8).fill("na") });
+  assert.ok(!dupTaali.ok);
+  const dupKhali = validateTaal({ id: "x", beats: 8, vibhags: [4, 4], taali: [0], khali: [4, 4], theka: Array(8).fill("na") });
+  assert.ok(!dupKhali.ok);
+});
+
+test("a taal with no taali is caught", () => {
+  const noClap = validateTaal({ id: "x", beats: 8, vibhags: [4, 4], taali: [], khali: [4], theka: Array(8).fill("na") });
+  assert.ok(!noClap.ok);
+});
+
+test("non array fields are reported, not thrown", () => {
+  for (const bad of [null, undefined, 42, "keherwa"]) {
+    const r = validateTaal(bad);
+    assert.equal(r.ok, false);
+    assert.ok(r.errors.length > 0);
+  }
+  const sparse = validateTaal({ id: "x", beats: 8 });
+  assert.equal(sparse.ok, false);
+  assert.ok(sparse.errors.some((e) => e.includes("vibhags is not an array")));
+  const wrongTypes = validateTaal({ id: "x", beats: 8, vibhags: "4,4", theka: null, taali: 0, khali: {} });
+  assert.equal(wrongTypes.ok, false);
+  assert.equal(wrongTypes.errors.length, 4);
+});
+
+test("a non integer taali position is caught", () => {
+  const frac = validateTaal({ id: "x", beats: 8, vibhags: [4, 4], taali: [0, 2.5], khali: [4], theka: Array(8).fill("na") });
+  assert.ok(!frac.ok);
+});
+
+test("theka steps must be known bols", () => {
+  const base = getTaal("teentaal");
+  const clone = (theka) => ({ ...base, theka });
+  assert.equal(validateTaal(clone(base.theka)).ok, true);
+  for (const bad of [new Array(16), base.theka.map(() => 42), base.theka.map(() => "bogus")]) {
+    const r = validateTaal(clone(bad));
+    assert.equal(r.ok, false, "invalid theka should fail");
+    assert.ok(r.errors.some((e) => /not a known bol/.test(e)), r.errors.join(","));
+  }
+  const one = base.theka.slice();
+  one[7] = "nonsense";
+  assert.equal(validateTaal(clone(one)).ok, false);
+});

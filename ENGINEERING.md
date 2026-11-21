@@ -7,7 +7,7 @@ npm test
 npm run test:coverage
 ```
 
-The offline suite passes 154 tests on Node 24.16.0. Its native-worklet-shaped VM intentionally provides a global clock without an instance clock, reproducing the browser API that the old stub missed. Tests also cover non-finite DSP messages, hard voice lifetime, queued lesson notes, timer ownership, skipped backlogs, looping past 64 cycles, phase math and allocation limits.
+The offline suite passes 175 tests on Node 26.8.1. Its native-worklet-shaped VM intentionally provides a global clock without an instance clock, reproducing the browser API that the old stub missed. Tests also cover non-finite DSP messages, hard voice lifetime, queued lesson notes, timer ownership, skipped backlogs, looping past 64 cycles, phase math and allocation limits.
 
 From the sibling ysws_and_rewards_pipeline directory:
 

@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>TaalTrainer, a tabla practice room in your browser</title>
   <meta name="description" content="Thirteen tabla strokes synthesized live in the browser, four taal practice loops, twelve lessons with call and response, and a recorder that writes bol notation. No samples, no network.">
   <meta name="author" content="Aariv Patel">
@@ -67,6 +68,9 @@
         </p>
       </div>
       <div class="keys" id="bol-keys" role="group" aria-label="Bol keyboard, thirteen strokes"></div>
+      <p class="keys-toggle">
+        <label for="ctl-keys"><input type="checkbox" id="ctl-keys" checked> Fire strokes from the home row keys</label>
+      </p>
 
       <div class="voice-rack">
         <h3>Acoustic membrane parameters</h3>
@@ -232,7 +236,7 @@
           <p>
             Every sound is synthesized locally at the moment you strike a key, from damped sine
             modes and shaped noise inside Web Audio worklets. Zero audio samples are fetched, zero
-            network calls leave the browser, and all 162 automated verification tests run offline.
+            network calls leave the browser, and all 175 automated verification tests run offline.
           </p>
           <p class="colophon">
             Built by Aariv Patel. Modal synthesis, cyclic notation, and riyaz curriculum authored for this studio.

@@ -4,6 +4,8 @@
 // Beats are indexed from zero inside the module. Beat zero is sam. The public
 // helpers accept the zero indexed beat and say so in their names.
 
+import { getBol } from "./bol.js";
+
 export const TAALS = [
   {
     id: "teentaal",
@@ -110,19 +112,40 @@ export function thekaBolAt(taal, beat) {
 
 export function validateTaal(taal) {
   const errors = [];
+  if (!taal || typeof taal !== "object") {
+    return { ok: false, errors: ["taal is not an object"] };
+  }
+  for (const key of ["vibhags", "theka", "taali", "khali"]) {
+    if (!Array.isArray(taal[key])) errors.push(`${key} is not an array`);
+  }
+  if (errors.length) return { ok: false, errors };
+  if (!Number.isInteger(taal.beats) || taal.beats <= 0) {
+    errors.push(`beat count ${taal.beats} is not a positive integer`);
+  }
   const vibhagSum = taal.vibhags.reduce((a, b) => a + b, 0);
   if (vibhagSum !== taal.beats) {
     errors.push(`vibhags sum to ${vibhagSum}, expected ${taal.beats}`);
   }
+  for (const v of taal.vibhags) {
+    if (!Number.isInteger(v) || v <= 0) errors.push(`vibhag length ${v} is not a positive integer`);
+  }
   if (taal.theka.length !== taal.beats) {
     errors.push(`theka has ${taal.theka.length} steps, expected ${taal.beats}`);
   }
+  for (const [i, bol] of taal.theka.entries()) {
+    if (typeof bol !== "string" || !getBol(bol)) {
+      errors.push(`theka step ${i} is not a known bol`);
+    }
+  }
   for (const b of taal.taali) {
-    if (b < 0 || b >= taal.beats) errors.push(`taali beat ${b} out of range`);
+    if (!Number.isInteger(b) || b < 0 || b >= taal.beats) errors.push(`taali beat ${b} out of range`);
   }
   for (const b of taal.khali) {
-    if (b < 0 || b >= taal.beats) errors.push(`khali beat ${b} out of range`);
+    if (!Number.isInteger(b) || b < 0 || b >= taal.beats) errors.push(`khali beat ${b} out of range`);
   }
+  if (new Set(taal.taali).size !== taal.taali.length) errors.push("duplicate taali beats");
+  if (new Set(taal.khali).size !== taal.khali.length) errors.push("duplicate khali beats");
+  if (taal.taali.length === 0) errors.push("a taal needs at least the sam clap");
   for (const [i, b] of taal.taali.entries()) {
     if (taal.khali.includes(b)) errors.push(`beat ${b} is both taali and khali`);
     if (i === 0 && b !== 0) errors.push("first taali must be beat 0, the sam");

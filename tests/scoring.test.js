@@ -32,6 +32,13 @@ test("edges expose the exact boundaries the verdicts use", () => {
   assert.equal(verdictFor(e.outer + 1, 100), "miss");
 });
 
+test("edges never advertises a good offset as perfect", () => {
+  for (const tol of [55, 61, 77, 83, 97, 103, 137, 140]) {
+    const e = edges(tol);
+    assert.equal(verdictFor(e.inner, tol), "perfect", `tol ${tol} inner ${e.inner}`);
+  }
+});
+
 test("a perfectly timed attempt scores 100", () => {
   const expected = [
     { index: 0, bolId: "na", timeMs: 0 },

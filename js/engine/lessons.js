@@ -181,10 +181,10 @@ export function validateLessons(lessons = LESSONS) {
   return { ok: errors.length === 0, errors };
 }
 
-// Difficulty estimate used to order the path and to show progress. Weighted
-// by stroke count, stroke speed, and tempo. Monotonic by construction because
-// lessons are authored in order; the helper exists so tests can assert the
-// path never gets easier.
+// Rough difficulty estimate shown as progress context. Weighted by stroke
+// count, roll density, and tempo. It is a heuristic, not an ordering key: the
+// authored lesson order is the curriculum and adjacent lessons can weigh less
+// than the one before them when a new idea is introduced gently.
 export function lessonWeight(lesson) {
   const lengthScore = lesson.phrase.length;
   const speedScore = 120 - lesson.bpm; // slower is not easier to keep even, but weight anyway

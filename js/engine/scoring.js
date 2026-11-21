@@ -96,7 +96,7 @@ export function scoreResponse(lesson, attempt, options = {}) {
 // A boundary helper the tests exercise: the exact tolerance edges.
 export function edges(tol) {
   return {
-    inner: Math.round(tol * 0.35),
+    inner: Math.floor(tol * 0.35),
     outer: tol
   };
 }

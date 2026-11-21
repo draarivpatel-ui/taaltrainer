@@ -9,7 +9,6 @@
 
 html {
   overflow-x: clip;
-  scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -377,6 +376,18 @@ section { scroll-margin-block-start: var(--space-xl); }
   box-shadow: none;
   transition-duration: var(--dur-settle);
 }
+
+.keys-toggle {
+  max-width: 86rem;
+  margin: var(--space-md) auto 0;
+  padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.keys-toggle label { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 2.75rem; cursor: pointer; }
+
+.keys-toggle input { width: 1.1rem; height: 1.1rem; accent-color: var(--color-brass); }
 
 /* The plain sight rack */
 

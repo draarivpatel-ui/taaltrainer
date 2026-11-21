@@ -9,7 +9,7 @@ import { getBol } from "./bol.js";
 import { beatDuration } from "./taal.js";
 
 function validateEvents(events) {
-  if (!Array.isArray(events) || events.length > 10000 || events.some((event) => !Number.isFinite(event.timeMs))) throw new RangeError("Invalid recording events");
+  if (!Array.isArray(events) || events.length > 10000 || events.some((event) => !event || typeof event !== "object" || !Number.isFinite(event.timeMs))) throw new RangeError("Invalid recording events");
 }
 
 // How many milliseconds the recorder keeps listening after the last hit
