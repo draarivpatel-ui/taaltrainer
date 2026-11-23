@@ -141,6 +141,36 @@ test('Interactive state flow: Bol keyboard, Taal selection, Learner grading, and
   assert.equal(schedule.length, 4);
 });
 
+test('DOM shell: Tihai lab section, controls, readouts, and export bar exist', () => {
+  assert.ok(HTML.includes('id="lab"'));
+  assert.ok(HTML.includes('id="lab-title"'));
+  assert.ok(HTML.includes('id="tt-taal-choices"'));
+  ['tt-laykari', 'tt-dam', 'tt-avartan', 'tt-bpm', 'tt-profile'].forEach((id) => {
+    assert.ok(HTML.includes('id="' + id + '"'), 'Missing lab control ' + id);
+  });
+  ['tt-ring', 'tt-tihai-meta', 'tt-pallas', 'tt-compare', 'tt-strip', 'tt-strip-note'].forEach((id) => {
+    assert.ok(HTML.includes('id="' + id + '"'), 'Missing lab readout ' + id);
+  });
+  ['tt-exp-json', 'tt-exp-csv', 'tt-exp-md', 'tt-share', 'tt-verify', 'tt-selftest'].forEach((id) => {
+    assert.ok(HTML.includes('id="' + id + '"'), 'Missing lab action ' + id);
+  });
+  assert.ok(HTML.includes('id="tt-digest"'));
+  assert.ok(HTML.includes('id="tt-tests"'));
+  assert.ok(HTML.includes('id="tt-tests-out"'));
+  assert.ok(HTML.includes('id="tt-verify-out"'));
+});
+
+test('DOM shell: Tihai lab offers every taal-adjacent control choice', () => {
+  const laykari = HTML.match(/<select id="tt-laykari">([\s\S]*?)<\/select>/)[1];
+  assert.strictEqual((laykari.match(/<option/g) || []).length, 4);
+  const dam = HTML.match(/<select id="tt-dam">([\s\S]*?)<\/select>/)[1];
+  assert.strictEqual((dam.match(/<option/g) || []).length, 5);
+  const avartan = HTML.match(/<select id="tt-avartan">([\s\S]*?)<\/select>/)[1];
+  assert.strictEqual((avartan.match(/<option/g) || []).length, 2);
+  const profile = HTML.match(/<select id="tt-profile">([\s\S]*?)<\/select>/)[1];
+  assert.strictEqual((profile.match(/<option/g) || []).length, 5);
+});
+
 test('CSS and copy hygiene: tokens, focus-visible, tabular-nums, reduced-motion, and no banned dashes', () => {
   assert.match(TOKENS_CSS, /--color-stage/);
   assert.match(STYLE_CSS, /:focus-visible/);

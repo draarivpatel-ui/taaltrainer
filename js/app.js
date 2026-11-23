@@ -790,6 +790,461 @@ function bindRecorder() {
   $("btn-recclear").addEventListener("click", clearTake);
 }
 
+/* The tihai and microtiming lab */
+
+const labRuntime = { state: null };
+const labRadios = [];
+
+const PALLA_COLORS = ["var(--color-brass)", "var(--color-brass-bright)", "var(--color-lamp)"];
+const VERDICT_COLORS = {
+  perfect: "var(--color-brass-bright)",
+  good: "var(--color-good)",
+  wrongStroke: "var(--color-wrong)",
+  miss: "var(--color-miss)"
+};
+
+function labSyncControls(mod) {
+  const s = labRuntime.state;
+  for (const input of labRadios) input.checked = input.value === s.taal;
+  $("tt-laykari").value = String(s.laykari);
+  const dams = mod.solvableDams(s.taal, s.laykari, s.avartans);
+  const damSelect = $("tt-dam");
+  for (const opt of damSelect.querySelectorAll("option")) {
+    const d = parseInt(opt.value, 10);
+    const base = d === 0 ? "0, bedam" : `${d} subdivision${d > 1 ? "s" : ""}`;
+    opt.textContent = dams.includes(d) ? base : `${base} (no sam landing)`;
+  }
+  damSelect.value = String(s.dam);
+  $("tt-avartan").value = String(s.avartans);
+  $("tt-bpm").value = String(s.bpm);
+  $("tt-bpm-out").value = `${s.bpm} bpm`;
+  $("tt-profile").value = s.profile;
+}
+
+function labBuildTaalChoices(mod) {
+  const host = $("tt-taal-choices");
+  labRadios.length = 0;
+  for (const taal of TAALS) {
+    const label = document.createElement("label");
+    label.className = "taal-choice";
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "tt-taal";
+    input.value = taal.id;
+    input.addEventListener("change", () => {
+      labRuntime.state.taal = input.value;
+      labRender(mod);
+    });
+    const box = document.createElement("span");
+    const deva = document.createElement("span");
+    deva.className = "taal-deva";
+    deva.setAttribute("lang", "hi");
+    deva.textContent = taal.devanagari;
+    const name = document.createElement("span");
+    name.className = "taal-name";
+    name.textContent = `${taal.name} (${taal.beats})`;
+    box.append(deva, name);
+    label.append(input, box);
+    host.append(label);
+    labRadios.push(input);
+  }
+}
+
+function labMetaText(mod, tihai, s) {
+  const taal = getTaal(s.taal);
+  if (!tihai.ok) {
+    return {
+      fail: true,
+      text: `No exact sam landing at dam gap ${s.dam} in ${taal.name} at ${s.laykari}x: ` +
+        `3P + 2*${s.dam} = ${tihai.totalSubdivisions + 1} has no integer pala. ` +
+        `Solvable gaps here: ${tihai.validDams.join(", ") || "none"}.`
+    };
+  }
+  const kindName = tihai.kind === "bedam" ? "Bedam" : "Damdar";
+  return {
+    fail: false,
+    text: `${kindName} tihai in ${taal.name}: 3 pallas of ${tihai.palaLength} subdivisions ` +
+      (tihai.dam > 0 ? `with ${tihai.dam} subdivision dam rests` : "with no rests") +
+      ` across ${tihai.totalSubdivisions} subdivisions (${taal.beats} matras x ${s.laykari} laykari x ${s.avartans} avartan${s.avartans > 1 ? "s" : ""}). The third palla lands on sam.`
+  };
+}
+
+function labRenderReadout(mod, tihai, s) {
+  const meta = $("tt-tihai-meta");
+  meta.replaceChildren();
+  const info = labMetaText(mod, tihai, s);
+  if (info.fail) {
+    const warn = document.createElement("span");
+    warn.className = "tt-fail";
+    warn.textContent = info.text;
+    meta.append(warn);
+  } else {
+    meta.textContent = info.text;
+  }
+  const host = $("tt-pallas");
+  host.replaceChildren();
+  if (!tihai.ok) return;
+  tihai.pallas.forEach((palla, i) => {
+    const li = document.createElement("li");
+    const no = document.createElement("span");
+    no.className = "palla-no";
+    no.textContent = `palla ${i + 1}`;
+    const deva = document.createElement("span");
+    deva.className = "palla-deva";
+    deva.setAttribute("lang", "hi");
+    deva.textContent = palla.map((b) => getBol(b)?.devanagari ?? "?").join(" ");
+    const roman = document.createElement("span");
+    roman.className = "palla-roman";
+    roman.textContent = palla.join(" ");
+    li.append(no, deva, roman);
+    host.append(li);
+    if (tihai.dam > 0 && i < 2) {
+      const rest = document.createElement("li");
+      rest.className = "tt-rest";
+      const restText = document.createElement("span");
+      restText.className = "palla-roman";
+      restText.textContent = `dam rest, ${tihai.dam} subdivision${tihai.dam > 1 ? "s" : ""} of silence`;
+      rest.append(restText);
+      host.append(rest);
+    }
+  });
+}
+
+function labPolar(cx, cy, r, theta) {
+  return [cx + r * Math.cos(theta), cy + r * Math.sin(theta)];
+}
+
+function labSubAngle(subdivision, total) {
+  return (subdivision / total) * Math.PI * 2 - Math.PI / 2;
+}
+
+function labArc(cx, cy, r, a0, a1) {
+  const large = a1 - a0 > Math.PI ? 1 : 0;
+  const [x0, y0] = labPolar(cx, cy, r, a0);
+  const [x1, y1] = labPolar(cx, cy, r, a1);
+  return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+
+function labRenderRing(mod, tihai, s) {
+  const svg = $("tt-ring");
+  svg.replaceChildren();
+  const cx = 130;
+  const cy = 130;
+  const rArc = 92;
+  const rTick = 108;
+  const total = tihai.totalSubdivisions;
+  const laykari = s.laykari;
+  const taal = getTaal(s.taal);
+
+  svg.append(svgNode("circle", {
+    cx, cy, r: rTick + 6, fill: "none", stroke: "var(--color-line-soft)", "stroke-width": 1
+  }));
+
+  for (let sub = 0; sub <= total; sub += 1) {
+    const theta = labSubAngle(sub, total);
+    const isMatra = sub % laykari === 0;
+    const [x, y] = labPolar(cx, cy, rTick, theta);
+    svg.append(svgNode("circle", {
+      cx: x.toFixed(2), cy: y.toFixed(2),
+      r: isMatra ? 2.6 : 1.4,
+      fill: sub === 0 || sub === total ? "var(--color-vermilion)" : isMatra ? "var(--color-muted)" : "var(--color-line)"
+    }));
+  }
+
+  if (tihai.ok) {
+    for (const rest of tihai.rests) {
+      const a0 = labSubAngle(rest.start, total);
+      const a1 = labSubAngle(rest.start + rest.length - 1, total);
+      svg.append(svgNode("path", {
+        d: labArc(cx, cy, rArc, a0, a1),
+        fill: "none", stroke: "var(--color-line-soft)", "stroke-width": 9, "stroke-linecap": "round"
+      }));
+    }
+    for (let p = 0; p < 3; p += 1) {
+      const start = p * (tihai.palaLength + tihai.dam);
+      const end = start + tihai.palaLength - 1;
+      svg.append(svgNode("path", {
+        d: labArc(cx, cy, rArc, labSubAngle(start, total), labSubAngle(end, total)),
+        fill: "none", stroke: PALLA_COLORS[p], "stroke-width": 9, "stroke-linecap": "round"
+      }));
+    }
+    const [sx, sy] = labPolar(cx, cy, rTick, -Math.PI / 2);
+    svg.append(svgNode("circle", {
+      cx: sx.toFixed(2), cy: sy.toFixed(2), r: 7,
+      fill: "var(--color-vermilion)", stroke: "var(--color-brass-bright)", "stroke-width": 1.5
+    }));
+    svg.append(svgNode("text", {
+      x: cx, y: 14, "text-anchor": "middle", fill: "var(--color-vermilion)",
+      "font-family": "var(--font-num)", "font-size": 10
+    }, "sam"));
+    svg.append(
+      svgNode("text", {
+        x: cx, y: cy - 4, "text-anchor": "middle", fill: "var(--color-brass-bright)",
+        "font-family": "var(--font-deva)", "font-size": 19
+      }, taal.devanagari),
+      svgNode("text", {
+        x: cx, y: cy + 16, "text-anchor": "middle", fill: "var(--color-muted)",
+        "font-family": "var(--font-num)", "font-size": 11
+      }, `3 x ${tihai.palaLength} + dam ${tihai.dam}`)
+    );
+  } else {
+    svg.append(
+      svgNode("text", {
+        x: cx, y: cy - 4, "text-anchor": "middle", fill: "var(--color-wrong)",
+        "font-family": "var(--font-num)", "font-size": 12
+      }, "no exact landing"),
+      svgNode("text", {
+        x: cx, y: cy + 14, "text-anchor": "middle", fill: "var(--color-muted)",
+        "font-family": "var(--font-num)", "font-size": 10
+      }, `gaps ${tihai.validDams.join(" ")}`)
+    );
+  }
+}
+
+function labRenderCompare(mod, cmp) {
+  const tbody = $("tt-compare");
+  tbody.replaceChildren();
+  const fmt = (v) => String(Number(v.toFixed(2)));
+  for (const p of cmp.profiles) {
+    const tr = document.createElement("tr");
+    tr.dataset.active = String(p.profile === labRuntime.state.profile);
+    const cells = [
+      p.name, fmt(p.meanOffsetMs), fmt(p.rmsMs),
+      String(p.perfect), String(p.good), String(p.wrongStroke), String(p.miss), `${p.accuracy}%`
+    ];
+    cells.forEach((text, i) => {
+      const td = document.createElement(i === 0 ? "th" : "td");
+      if (i === 0) td.scope = "row";
+      td.textContent = text;
+      tr.append(td);
+    });
+    tbody.append(tr);
+  }
+}
+
+function labRenderStrip(mod, cmp) {
+  const svg = $("tt-strip");
+  svg.replaceChildren();
+  const row = cmp.profiles.find((p) => p.profile === labRuntime.state.profile) ?? cmp.profiles[0];
+  const tol = cmp.toleranceMs;
+  const x0 = 48;
+  const x1 = 706;
+  const w = x1 - x0;
+  const yc = 78;
+  const band = 52;
+
+  svg.append(
+    svgNode("rect", { x: x0, y: yc - band, width: w, height: band * 2, fill: "var(--color-board)", stroke: "var(--color-line-soft)", "stroke-width": 1 }),
+    svgNode("rect", { x: x0, y: yc - band * 0.35, width: w, height: band * 0.7, fill: "var(--color-board-lit)", stroke: "none" }),
+    svgNode("line", { x1: x0, y1: yc, x2: x1, y2: yc, stroke: "var(--color-line)", "stroke-width": 1 }),
+    svgNode("line", { x1: x0, y1: yc - band, x2: x1, y2: yc - band, stroke: "var(--color-line)", "stroke-width": 1, "stroke-dasharray": "3 3" }),
+    svgNode("line", { x1: x0, y1: yc + band, x2: x1, y2: yc + band, stroke: "var(--color-line)", "stroke-width": 1, "stroke-dasharray": "3 3" }),
+    svgNode("text", { x: 4, y: yc - band + 12, fill: "var(--color-faint)", "font-family": "var(--font-num)", "font-size": 10 }, `+${tol}`),
+    svgNode("text", { x: 4, y: yc + 4, fill: "var(--color-faint)", "font-family": "var(--font-num)", "font-size": 10 }, "0 ms"),
+    svgNode("text", { x: 4, y: yc + band + 12, fill: "var(--color-faint)", "font-family": "var(--font-num)", "font-size": 10 }, `-${tol}`)
+  );
+
+  const results = row.results;
+  const n = results.length;
+  results.forEach((r, i) => {
+    const x = n === 1 ? x0 + w / 2 : x0 + (i / (n - 1)) * w;
+    let y = yc + band + 14;
+    let r0 = 3.6;
+    if (r.offsetMs !== null) {
+      const clamped = Math.max(-tol, Math.min(tol, r.offsetMs));
+      y = yc - (clamped / tol) * band;
+    }
+    if (r.landsSam) r0 = 6;
+    const pt = svgNode("circle", {
+      cx: x.toFixed(2), cy: y.toFixed(2), r: r0,
+      fill: r.verdict === "miss" ? "var(--color-curtain)" : VERDICT_COLORS[r.verdict] || "var(--color-line)",
+      stroke: VERDICT_COLORS[r.verdict] || "var(--color-line)",
+      "stroke-width": r.verdict === "miss" ? 1.5 : 0.5,
+      class: "tt-matra-point",
+      tabindex: "0",
+      role: "img"
+    });
+    const label = `stroke ${i + 1}, matra ${r.matra}, ${r.bolId}: ${r.offsetMs === null ? "missed" : `${r.offsetMs} ms, ${r.verdict}`}`;
+    pt.setAttribute("aria-label", label);
+    pt.append(svgNode("title", {}, label));
+    svg.append(pt);
+  });
+
+  $("tt-strip-note").textContent =
+    `Per stroke offsets for ${row.name.toLowerCase()} against the ${cmp.basis} grid. ` +
+    `Dashed lines mark the +- ${tol} ms tolerance, the lit band the +- ${Math.floor(tol * 0.35)} ms perfect zone. ` +
+    `Missed strokes sit hollow below the band.`;
+}
+
+function labPushHash(mod) {
+  try {
+    const enc = mod.encodeHash(labRuntime.state);
+    if (globalThis.history && typeof globalThis.history.replaceState === "function") {
+      globalThis.history.replaceState(null, "", enc);
+    }
+  } catch {
+    // A stale share link never breaks the lab itself.
+  }
+}
+
+function labRender(mod) {
+  labSyncControls(mod);
+  const s = labRuntime.state;
+  const tihai = mod.solveTihai(s.taal, s.laykari, s.avartans, s.dam);
+  labRenderReadout(mod, tihai, s);
+  labRenderRing(mod, tihai, s);
+  const cmp = mod.compareProfiles(s);
+  labRenderCompare(mod, cmp);
+  labRenderStrip(mod, cmp);
+  const brief = mod.auditBrief(s);
+  $("tt-digest").value = brief.digest;
+  labPushHash(mod);
+}
+
+function labDownload(name, text, type) {
+  try {
+    if (typeof Blob === "undefined" || typeof URL === "undefined" || typeof URL.createObjectURL !== "function") {
+      $("tt-verify-out").textContent = "This browser cannot create download files.";
+      return;
+    }
+    const blob = new Blob([text], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+    $("tt-verify-out").textContent = `Saved ${name} with the audit fingerprint inside.`;
+  } catch {
+    $("tt-verify-out").textContent = "The export could not be saved in this browser.";
+  }
+}
+
+function labVerifyDemo(mod) {
+  const brief = mod.auditBrief(labRuntime.state);
+  const tampered = JSON.parse(brief.json);
+  tampered.profiles[0].accuracy = (tampered.profiles[0].accuracy + 37) % 101;
+  const good = mod.verifyBrief(brief.payload);
+  const bad = mod.verifyBrief(tampered);
+  $("tt-verify-out").textContent = good.ok && !bad.ok
+    ? `Intact audit verifies. Flipping one accuracy field recomputes ${bad.actual.slice(0, 12)}..., so the edit is caught.`
+    : `Verification reported intact=${good.ok}, tampered=${bad.ok}.`;
+  srStatus("Tamper check done. The edited copy fails verification.");
+}
+
+async function labShareLink(mod) {
+  const enc = mod.encodeHash(labRuntime.state);
+  const link = `${globalThis.location ? `${globalThis.location.origin}${globalThis.location.pathname}` : "."}${enc}`;
+  try {
+    if (globalThis.navigator && globalThis.navigator.clipboard && typeof globalThis.navigator.clipboard.writeText === "function") {
+      await globalThis.navigator.clipboard.writeText(link);
+      $("tt-verify-out").textContent = "Share link copied to the clipboard.";
+    } else {
+      $("tt-verify-out").textContent = link;
+    }
+    srStatus("Share link ready.");
+  } catch {
+    $("tt-verify-out").textContent = link;
+  }
+}
+
+function labRunSelfTests(mod) {
+  const { total, passed, results } = mod.runSelfTests();
+  const host = $("tt-tests");
+  host.replaceChildren();
+  for (const r of results) {
+    const li = document.createElement("li");
+    li.dataset.ok = String(r.ok);
+    const mark = document.createElement("span");
+    mark.className = "tt-test-mark";
+    mark.textContent = r.ok ? "pass" : "FAIL";
+    const name = document.createElement("span");
+    name.className = "tt-test-name";
+    name.textContent = r.name;
+    const detail = document.createElement("span");
+    detail.className = "tt-test-detail";
+    detail.textContent = r.detail;
+    li.append(mark, name, detail);
+    host.append(li);
+  }
+  $("tt-tests-out").textContent = `${passed} of ${total} passing`;
+  srStatus(`${passed} of ${total} lab self tests passing.`);
+}
+
+function bootLab(mod) {
+  const fromHash = mod.decodeHash(globalThis.location ? globalThis.location.hash : "");
+  labRuntime.state = fromHash || { ...mod.DEFAULT_STATE };
+  labBuildTaalChoices(mod);
+
+  $("tt-laykari").addEventListener("change", () => {
+    labRuntime.state.laykari = parseInt($("tt-laykari").value, 10);
+    labRender(mod);
+  });
+  $("tt-dam").addEventListener("change", () => {
+    labRuntime.state.dam = parseInt($("tt-dam").value, 10);
+    labRender(mod);
+  });
+  $("tt-avartan").addEventListener("change", () => {
+    labRuntime.state.avartans = parseInt($("tt-avartan").value, 10);
+    labRender(mod);
+  });
+  $("tt-profile").addEventListener("change", () => {
+    labRuntime.state.profile = $("tt-profile").value;
+    labRender(mod);
+  });
+  $("tt-bpm").addEventListener("input", () => {
+    labRuntime.state.bpm = parseInt($("tt-bpm").value, 10);
+    labRender(mod);
+  });
+  $("tt-exp-json").addEventListener("click", () => {
+    const brief = mod.auditBrief(labRuntime.state);
+    labDownload("taaltrainer-tihai-audit.json", brief.json, "application/json");
+  });
+  $("tt-exp-csv").addEventListener("click", () => {
+    const brief = mod.auditBrief(labRuntime.state);
+    labDownload("taaltrainer-tihai-audit.csv", brief.csv, "text/csv");
+  });
+  $("tt-exp-md").addEventListener("click", () => {
+    const brief = mod.auditBrief(labRuntime.state);
+    labDownload("taaltrainer-tihai-audit.md", brief.markdown, "text/markdown");
+  });
+  $("tt-share").addEventListener("click", () => { labShareLink(mod); });
+  $("tt-verify").addEventListener("click", () => labVerifyDemo(mod));
+  $("tt-selftest").addEventListener("click", () => labRunSelfTests(mod));
+
+  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+    window.addEventListener("hashchange", () => {
+      const next = mod.decodeHash(globalThis.location ? globalThis.location.hash : "");
+      if (next) {
+        labRuntime.state = next;
+        labRender(mod);
+      }
+    });
+  }
+
+  labRender(mod);
+}
+
+async function initTihaiLab() {
+  const section = $("lab");
+  if (!section) return;
+  let mod;
+  try {
+    mod = await import("./engine/tihai-lab.js");
+  } catch {
+    section.hidden = true;
+    return;
+  }
+  try {
+    bootLab(mod);
+    section.hidden = false;
+  } catch {
+    section.hidden = true;
+  }
+}
+
 /* Boot */
 
 buildKeyboard();
@@ -804,6 +1259,7 @@ bindLessons();
 bindRecorder();
 selectLesson("l01");
 selectTaal("teentaal");
+initTihaiLab();
 $("beat-lamps").classList.add("is-idle");
 audioStatus("Sound is off until your first key press.");
 

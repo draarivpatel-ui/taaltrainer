@@ -590,3 +590,74 @@ test('the wheel restores each dots stroke after the loop stops', async () => {
   teentaal.khali.forEach((b) => assert.strictEqual(dots[b].attrs.stroke, 'var(--color-muted)', `khali beat ${b}`));
   assert.strictEqual(dots[0].attrs.stroke, 'var(--color-brass-bright)', 'sam keeps its bright ring');
 });
+
+const labReady = async (env) => {
+  for (let i = 0; i < 40 && env.byId('tt-compare').children.length === 0; i += 1) await sleep(25);
+};
+
+test('the tihai lab boots with four taals, five profile rows and a digest', async () => {
+  const env = await buildEnvironment();
+  await labReady(env);
+  assert.strictEqual(env.byId('tt-taal-choices').querySelectorAll('input').length, TAALS.length);
+  assert.strictEqual(env.byId('tt-compare').children.length, 5);
+  assert.match(String(env.byId('tt-digest').value), /^[0-9a-f]{64}$/);
+  assert.match(env.byId('tt-tihai-meta').textContent, /lands on sam/);
+  assert.ok(env.byId('tt-pallas').children.length >= 3);
+  assert.ok(env.byId('tt-ring').querySelectorAll('path').length >= 3);
+});
+
+test('lab taal switch rebuilds the ring and readout for the new cycle', async () => {
+  const env = await buildEnvironment();
+  await labReady(env);
+  const before = String(env.byId('tt-digest').value);
+  const dadra = env.byId('tt-taal-choices').querySelectorAll('input').find((r) => r.value === 'dadra');
+  dadra.checked = true;
+  dadra.dispatch('change');
+  await sleep(10);
+  assert.match(env.byId('tt-tihai-meta').textContent, /Dadra/);
+  assert.notStrictEqual(String(env.byId('tt-digest').value), before, 'a new state must stamp a new digest');
+});
+
+test('an unsolvable dam gap reports its valid alternatives honestly', async () => {
+  const env = await buildEnvironment();
+  await labReady(env);
+  const laykari = env.byId('tt-laykari');
+  laykari.value = '1';
+  laykari.dispatch('change');
+  const dam = env.byId('tt-dam');
+  dam.value = '0';
+  dam.dispatch('change');
+  await sleep(10);
+  assert.match(env.byId('tt-tihai-meta').textContent, /No exact sam landing/);
+  assert.match(env.byId('tt-tihai-meta').textContent, /Solvable gaps/);
+});
+
+test('the lab self test runner reports every check passing', async () => {
+  const env = await buildEnvironment();
+  await labReady(env);
+  env.byId('tt-selftest').dispatch('click');
+  await sleep(20);
+  const items = env.byId('tt-tests').children;
+  assert.ok(items.length >= 14);
+  assert.ok(items.every((li) => li.dataset.ok === 'true'));
+  assert.match(env.byId('tt-tests-out').textContent, new RegExp(`${items.length} of ${items.length} passing`));
+});
+
+test('the tamper check reports a caught edit', async () => {
+  const env = await buildEnvironment();
+  await labReady(env);
+  env.byId('tt-verify').dispatch('click');
+  await sleep(10);
+  assert.match(env.byId('tt-verify-out').textContent, /caught|verifies/i);
+});
+
+test('strip matra points are keyboard focusable and labelled', async () => {
+  const env = await buildEnvironment();
+  await labReady(env);
+  const points = env.byId('tt-strip').querySelectorAll('circle');
+  assert.ok(points.length >= 3);
+  for (const p of points) {
+    assert.strictEqual(p.attrs.tabindex, '0');
+    assert.ok(p.attrs['aria-label'] && p.attrs['aria-label'].includes('matra'));
+  }
+});

@@ -28,6 +28,7 @@
       <a href="#taal">Avartan &amp; theka</a>
       <a href="#lessons">Riyaz path</a>
       <a href="#recorder">Bandish notebook</a>
+      <a href="#lab">Tihai lab</a>
     </nav>
     <p class="audio-status" role="status" data-audio-status>Sound is off until your first key press.</p>
   </header>
@@ -219,6 +220,113 @@
         <div class="notation-strip" id="notation-strip" aria-label="Captured strokes as notation">
           <p class="notation-empty" id="notation-empty">Nothing captured yet. Record, play a few strokes on the home row, then stop.</p>
           <ol class="notation-cells" id="notation-cells" hidden></ol>
+        </div>
+      </div>
+    </section>
+
+    <section id="lab" class="panel-lab" aria-labelledby="lab-title" hidden>
+      <div class="section-head">
+        <h2 id="lab-title">The tihai and microtiming lab</h2>
+        <p>
+          Exact modular tihai arithmetic: three pallas and two dam rests solved as integers
+          so the last stroke lands on sam. Five deterministic timing profiles grade through
+          the same scoring engine the lessons use, and every export carries one SHA-256
+          audit fingerprint.
+        </p>
+      </div>
+      <div class="lab-deck">
+        <fieldset class="taal-pick">
+          <legend>Select taal cycle</legend>
+          <div id="tt-taal-choices" class="taal-choices"></div>
+        </fieldset>
+        <div class="lab-controls">
+          <div class="lab-ctl">
+            <label for="tt-laykari">Laykari subdivisions</label>
+            <select id="tt-laykari">
+              <option value="1">1x, one per matra</option>
+              <option value="2">2x, dugun</option>
+              <option value="3">3x, tigun</option>
+              <option value="4">4x, chaugun</option>
+            </select>
+          </div>
+          <div class="lab-ctl">
+            <label for="tt-dam">Dam rest gap</label>
+            <select id="tt-dam">
+              <option value="0">0, bedam</option>
+              <option value="1">1 subdivision</option>
+              <option value="2">2 subdivisions</option>
+              <option value="3">3 subdivisions</option>
+              <option value="4">4 subdivisions</option>
+            </select>
+          </div>
+          <div class="lab-ctl">
+            <label for="tt-avartan">Cycle span</label>
+            <select id="tt-avartan">
+              <option value="1">1 avartan</option>
+              <option value="2">2 avartans</option>
+            </select>
+          </div>
+          <div class="lab-ctl tempo-box">
+            <label for="tt-bpm">Laya (tempo)</label>
+            <input type="range" id="tt-bpm" min="40" max="240" step="1" value="80">
+            <output id="tt-bpm-out" class="num" for="tt-bpm">80 bpm</output>
+          </div>
+          <div class="lab-ctl">
+            <label for="tt-profile">Timing profile</label>
+            <select id="tt-profile">
+              <option value="metronomic-ideal">Metronomic ideal</option>
+              <option value="early-rush">Early rush</option>
+              <option value="laid-back-drag">Laid back drag</option>
+              <option value="jitter-band">Jitter band</option>
+              <option value="wrong-bol-mix">Wrong bol mix</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="lab-stage">
+          <figure class="avartan-figure">
+            <svg id="tt-ring" viewBox="0 0 260 260" role="img" aria-label="Tihai avartan landing ring"></svg>
+          </figure>
+          <div class="lab-readout">
+            <p class="tt-meta" id="tt-tihai-meta"></p>
+            <ol class="tt-pallas" id="tt-pallas"></ol>
+          </div>
+        </div>
+
+        <div class="lab-compare">
+          <table class="tt-table">
+            <caption class="tt-caption" id="tt-compare-caption">Five deterministic timing profiles graded by the lesson scorer</caption>
+            <thead>
+              <tr>
+                <th scope="col">Profile</th>
+                <th scope="col">Mean ms</th>
+                <th scope="col">RMS ms</th>
+                <th scope="col">Perfect</th>
+                <th scope="col">Good</th>
+                <th scope="col">Wrong</th>
+                <th scope="col">Miss</th>
+                <th scope="col">Accuracy</th>
+              </tr>
+            </thead>
+            <tbody id="tt-compare"></tbody>
+          </table>
+          <p class="tt-strip-note" id="tt-strip-note"></p>
+          <svg id="tt-strip" viewBox="0 0 720 170" role="img" aria-label="Per stroke microtiming error strip"></svg>
+        </div>
+
+        <div class="lab-export">
+          <div class="lab-export-actions">
+            <button type="button" id="tt-exp-json" class="button">JSON audit</button>
+            <button type="button" id="tt-exp-csv" class="button">CSV audit</button>
+            <button type="button" id="tt-exp-md" class="button">Markdown audit</button>
+            <button type="button" id="tt-share" class="button">Copy share link</button>
+            <button type="button" id="tt-verify" class="button">Run tamper check</button>
+            <button type="button" id="tt-selftest" class="button button-primary">Run lab self tests</button>
+          </div>
+          <p class="tt-digest-line">Audit fingerprint <output id="tt-digest" class="num"></output></p>
+          <p class="tt-status" id="tt-verify-out" role="status"></p>
+          <ol class="tt-tests" id="tt-tests"></ol>
+          <p class="tt-tests-out num" id="tt-tests-out"></p>
         </div>
       </div>
     </section>
