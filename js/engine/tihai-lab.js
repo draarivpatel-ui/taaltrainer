@@ -227,7 +227,8 @@ export function expectedEvents(state) {
 function wrongBolFor(expectedBol, i) {
   const idx = BOL_IDS.indexOf(expectedBol);
   const base = idx === -1 ? 0 : idx;
-  return BOL_IDS[(base + 1 + i) % BOL_IDS.length];
+  const step = (i % (BOL_IDS.length - 1)) + 1;
+  return BOL_IDS[(base + step) % BOL_IDS.length];
 }
 
 // Build the deterministic attempt one profile produces against an expected
@@ -394,6 +395,11 @@ export function utf8Decode(bytes) {
       if ((bytes[i + j] & 0xc0) !== 0x80) throw new RangeError("invalid utf8 continuation");
       cp = (cp << 6) | (bytes[i + j] & 0x3f);
     }
+    if (
+      (len === 2 && cp < 0x80) ||
+      (len === 3 && (cp < 0x800 || (cp >= 0xd800 && cp <= 0xdfff))) ||
+      (len === 4 && (cp < 0x10000 || cp > 0x10ffff))
+    ) throw new RangeError("invalid utf8 scalar value");
     out += String.fromCodePoint(cp);
     i += len;
   }
