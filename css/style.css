@@ -248,7 +248,7 @@ kbd {
 .button[aria-pressed="true"] {
   background: var(--color-vermilion);
   border-color: var(--color-vermilion);
-  color: var(--color-ink);
+  color: var(--color-curtain);
 }
 
 .button[data-state="loading"] { color: var(--color-brass-bright); }
@@ -274,8 +274,9 @@ kbd {
 
 .hero-facts dd {
   margin: 0;
-  font-size: var(--text-xl);
+  font-size: clamp(1.375rem, 1rem + 0.9vw, 1.5rem);
   color: var(--color-brass-bright);
+  white-space: nowrap;
 }
 
 /* Sections share a rail */
@@ -1108,17 +1109,6 @@ input[type="range"] {
   to { opacity: 1; transform: none; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-  .lamps.is-idle .lamp[data-sam] { animation: none; }
-  .key.is-hit, .key:active { transform: none; }
-}
-
 @media (hover: none) {
   .rail a:hover, .key:hover, .button:hover, .taal-choice span:hover, .lesson-item:hover { border-color: initial; }
 }
@@ -1161,3 +1151,14 @@ input[type="range"] {
 .lesson-item-title { text-align: start; }
 
 .taal-name { font-size: var(--text-sm); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .lamps.is-idle .lamp[data-sam] { animation: none; }
+  .key.is-hit, .key:active { transform: none; }
+}
