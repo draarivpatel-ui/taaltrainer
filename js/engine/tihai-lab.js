@@ -562,7 +562,7 @@ export function verifyBrief(input) {
   if (typeof stamp !== "string" || !/^[0-9a-fA-F]{64}$/.test(stamp)) {
     return { ok: false, reason: "missing or malformed sha256 stamp" };
   }
-  const rest = {};
+  const rest = Object.create(null);
   for (const k of Object.keys(obj)) {
     if (k !== "sha256") rest[k] = obj[k];
   }
@@ -576,8 +576,12 @@ export function verifyBrief(input) {
 // Formula safe CSV cell: a leading = + - @ after optional whitespace gets an
 // apostrophe prefix inside the quotes, so spreadsheet apps never execute it.
 export function csvCell(value) {
-  let s = value === null || value === undefined ? "" : String(value);
-  if (/^[\t ]*[+\-=@]/.test(s)) s = `'${s}`;
+  if (value === null || value === undefined) return "";
+  if (typeof value === "number") return Number.isFinite(value) ? String(value) : "";
+  let s = String(value);
+  const lead = (s.match(/^[\s\p{Cc}\p{Cf}\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufe00-\ufe0f\ufeff]*/u) || [""])[0];
+  const rest = s.slice(lead.length);
+  if (lead.length > 0 || /^[=+\-@]/.test(rest)) s = `'${s}`;
   if (/[",\n\r]/.test(s)) s = `"${s.replace(/"/g, '""')}"`;
   return s;
 }
