@@ -2,6 +2,9 @@
 
 A self-contained Hindustani classical tabla practice room and microtiming analyzer in the browser. It synthesizes thirteen bol strokes in real time across three AudioWorklet processor families, drives four cyclic taal loops with a live SVG avartan wheel, guides learners through twelve call-and-response lessons with millisecond timing feedback, and transcribes free-hand phrases into Devanagari bol notation. Zero audio samples, zero external runtime dependencies, and zero network requests.
 
+Live demo: <https://aariv.xyz/taaltrainer/>
+Devpost submission: [DEVPOST_SUBMISSION.md](DEVPOST_SUBMISSION.md)
+
 ## Run
 
 Use Node 22 or newer for the automated test suite. Serve the repository over HTTP so ES modules and AudioWorklet processors load under a standard origin:
@@ -26,7 +29,7 @@ Open `http://localhost:8080`. Sound begins only after an explicit user gesture.
 ## Architecture and verification
 
 - `js/engine/` contains pure data and pure functions: bol definitions and compound hit resolution (`bol.js`), taal cycle math and structural validators (`taal.js`), sample-accurate clock helpers (`clock.js`), nearest-window response grading (`scoring.js`), practice timelines (`practice.js`), notation column quantization (`timeline.js`), twelve graded lessons (`lessons.js`), owned timer groups (`timers.js`), and the tihai solver, microtiming comparator, SHA-256 audit exporter, and `#tt=` bookmark codec (`tihai-lab.js`).
-- `js/audio/` contains the three AudioWorklet modal synthesis processors (`worklet.js`), the main-thread Web Audio graph (`engine.js`), the lookahead taal scheduler (`scheduler.js`), and the take replay scheduler (`replay.js`).
+- `js/audio/` contains the three AudioWorklet modal synthesis processors (`tabla-worklets.js`), the main-thread Web Audio graph (`engine.js`), the lookahead taal scheduler (`scheduler.js`), and the take replay scheduler (`replay.js`).
 - `js/app.js`, `css/tokens.css`, `css/style.css`, and `index.html` implement the Hindustani classical studio interface.
 
 `npm test` runs `459` automated `node:test` cases across `17` test files, verifying native-worklet-shaped global clock behavior, modal DSP output, voice lifetime caps, 64+ cycle scheduling, phase-preserving tempo changes, timer ownership and cancellation, all twelve practice timelines, scoring tolerances, exact modular tihai solving across every taal and laykari, deterministic microtiming profile grading, SHA-256 audit digest parity and tamper detection, formula-safe CSV export, `#tt=` bookmark round-trips, hostile-input rejection, and DOM/CSS hygiene.
