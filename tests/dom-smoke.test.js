@@ -29,7 +29,7 @@ test('DOM shell: OpenGraph and Twitter card metadata are complete', () => {
   assert.match(HTML, /property="og:title"/);
   assert.match(HTML, /property="og:description"/);
   assert.match(HTML, /property="og:type" content="website"/);
-  assert.match(HTML, /name="twitter:card" content="summary"/);
+  assert.match(HTML, /name="twitter:card" content="summary_large_image"/);
 });
 
 test('DOM shell: skip link, live status region, and noscript fallback exist', () => {
