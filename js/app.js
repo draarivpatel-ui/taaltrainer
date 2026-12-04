@@ -792,8 +792,17 @@ function bindRecorder() {
 
 /* The tihai and microtiming lab */
 
-const labRuntime = { state: null };
+const labRuntime = { state: null, mod: null };
 const labRadios = [];
+const JUDGE_SCENARIO = Object.freeze({
+  taal: "teentaal",
+  bpm: 120,
+  laykari: 2,
+  dam: 3,
+  avartans: 1,
+  profile: "jitter-band"
+});
+let judgeDemoPending = false;
 
 const PALLA_COLORS = ["var(--color-brass)", "var(--color-brass-bright)", "var(--color-lamp)"];
 const VERDICT_COLORS = {
@@ -1173,7 +1182,81 @@ function labRunSelfTests(mod) {
   srStatus(`${passed} of ${total} lab self tests passing.`);
 }
 
+function judgeWrite(id, text) {
+  const el = $(id);
+  if (el) el.textContent = text;
+}
+
+function judgeFmt(value) {
+  return String(Number(Number(value).toFixed(2)));
+}
+
+function syncMainTaalForDemo(scenario) {
+  state.bpm = scenario.bpm;
+  const ctl = $("ctl-bpm");
+  const out = $("out-bpm");
+  if (ctl) ctl.value = String(scenario.bpm);
+  if (out) out.value = `${scenario.bpm} bpm`;
+  const choices = $("taal-choices");
+  if (choices) for (const input of choices.querySelectorAll("input")) input.checked = input.value === scenario.taal;
+  selectTaal(scenario.taal);
+}
+
+function runJudgeDemo() {
+  const mod = labRuntime.mod;
+  const proof = $("judge-proof");
+  if (!mod) {
+    judgeDemoPending = true;
+    judgeWrite("judge-proof-summary", "The tihai engine is loading. The demo will recompute as soon as the local module is ready.");
+    return;
+  }
+  const scenario = mod.normalizeState(JUDGE_SCENARIO);
+  if (!scenario) {
+    judgeWrite("judge-verdict", "REVIEW: the built-in showcase state failed validation");
+    if (proof) proof.dataset.verdict = "review";
+    return;
+  }
+  judgeDemoPending = false;
+  labRuntime.state = { ...scenario };
+  labRender(mod);
+  syncMainTaalForDemo(scenario);
+
+  const taal = getTaal(scenario.taal);
+  const tihai = mod.solveTihai(scenario.taal, scenario.laykari, scenario.avartans, scenario.dam);
+  const cmp = mod.compareProfiles(scenario);
+  const brief = mod.auditBrief(scenario);
+  const verification = mod.verifyBrief(brief.payload);
+  const active = cmp.profiles.find((p) => p.profile === scenario.profile) || cmp.profiles[0];
+  const ideal = cmp.profiles.find((p) => p.profile === "metronomic-ideal") || null;
+  const last = tihai.strokes.length ? tihai.strokes[tihai.strokes.length - 1] : null;
+  const exactSam = !!(tihai.ok && last && last.landsSam === true);
+  const idealControl = !!(ideal && ideal.accuracy === 100 && ideal.meanOffsetMs === 0 && ideal.rmsMs === 0);
+  const timingContrast = !!(active && ideal && active.accuracy < ideal.accuracy);
+  const pass = exactSam && idealControl && timingContrast && verification.ok;
+
+  judgeWrite("judge-tihai", exactSam
+    ? `3 x ${tihai.palaLength} subdivisions, dam ${tihai.dam}; final stroke lands on sam`
+    : "No exact sam landing for this state");
+  judgeWrite("judge-grid", `${taal.name}: ${taal.beats} matras x ${scenario.laykari} laykari x ${scenario.avartans} avartan, ${tihai.totalSubdivisions} subdivisions at ${scenario.bpm} bpm`);
+  judgeWrite("judge-timing", active
+    ? `${active.name}: ${active.accuracy}% accuracy, mean ${judgeFmt(active.meanOffsetMs)} ms, RMS ${judgeFmt(active.rmsMs)} ms; ${active.perfect} perfect, ${active.good} good, ${active.wrongStroke} wrong, ${active.miss} miss; ideal control ${ideal ? ideal.accuracy : 0}%`
+    : "No timing profile row computed");
+  judgeWrite("judge-integrity", `SHA-256 ${brief.digest.slice(0, 16)}...; verification ${verification.ok ? "passed" : "failed"}`);
+  judgeWrite("judge-verdict", pass
+    ? "PASS: exact sam landing, perfect control, jitter detection, and verified audit"
+    : "REVIEW: at least one computed proof check needs attention");
+  judgeWrite("judge-proof-summary", `${taal.name} dugun stress case computed ${tihai.totalSubdivisions} subdivisions. The solver lands the third palla on sam, the ideal control scores ${ideal ? ideal.accuracy : 0}%, and ${active.name} scores ${active.accuracy}% through the same millisecond scorer.`);
+  if (proof) proof.dataset.verdict = pass ? "pass" : "review";
+  srStatus(`Judge demo complete. ${pass ? "Proof checks pass" : "Proof checks need review"}.`);
+}
+
+function bindJudgeDemo() {
+  const btn = $("btn-judge-demo");
+  if (btn) btn.addEventListener("click", runJudgeDemo);
+}
+
 function bootLab(mod) {
+  labRuntime.mod = mod;
   const fromHash = mod.decodeHash(globalThis.location ? globalThis.location.hash : "");
   labRuntime.state = fromHash || { ...mod.DEFAULT_STATE };
   labBuildTaalChoices(mod);
@@ -1225,6 +1308,7 @@ function bootLab(mod) {
   }
 
   labRender(mod);
+  if (judgeDemoPending) runJudgeDemo();
 }
 
 async function initTihaiLab() {
@@ -1257,6 +1341,7 @@ bindTaalPlayer();
 buildLessonList();
 bindLessons();
 bindRecorder();
+bindJudgeDemo();
 selectLesson("l01");
 selectTaal("teentaal");
 initTihaiLab();

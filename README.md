@@ -17,6 +17,8 @@ npm run test:coverage
 
 Open `http://localhost:8080`. Sound begins only after an explicit user gesture.
 
+The hero includes a 1-click `Run 30s Judge Demo` control. It synchronizes a Teentaal dugun stress case at 120 BPM across the avartan player and tihai lab, then fills an `aria-live` proof card with live computed sam-landing, timing-profile, control-comparison, and SHA-256 verification results rather than hardcoded numbers.
+
 ## What ships
 
 - **Thirteen synthesized bol strokes** across three AudioWorklet families (`tonic` dayan five-mode harmonic resonator, `bass` bayan membrane with pitch-glide envelope, and `transient` shaped-noise finger taps), including compound two-hand strokes (`dha`, `dhin`) and the four-hit `tirakita` roll (`55 ms` sub-hit spacing).

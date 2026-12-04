@@ -9,13 +9,13 @@ TaalTrainer is a self-contained browser tabla practice room that synthesizes eve
 - Live Demo: https://aariv.xyz/taaltrainer/
 - Repository: https://github.com/draarivpatel-ui/taaltrainer
 
-## 60-second judge demo script
+## 30-second judge demo script
 
-1. **0 to 10 seconds:** Open the live demo. Press `A`, `J`, and `G` on the bol keyboard to hear na, ge, and the two-hand dha. Move `Dayan tune` and `Syahi ring`; the numeric outputs update while the synthesized tone changes.
-2. **10 to 20 seconds:** Choose `Teentaal`, press `Play the loop`, and move the `Laya (tempo)` slider. Point to the avartan wheel, the beat lamps, the Devanagari theka strip, and the `Matra` readout moving together.
-3. **20 to 32 seconds:** In the riyaz path choose lesson 3, `Na and ge answer each other`. Click `Play the call`, answer with `A J A J`, then click `Grade my answer`. The verdict chips and score readout show timing accuracy, not just note count.
-4. **32 to 44 seconds:** Click `Record`, play a short phrase on the home row, press `Stop`, then `Replay`. The bandish recorder quantizes the take into Devanagari notation cells and replays it at the captured tempo.
-5. **44 to 60 seconds:** In the tihai lab keep `Teentaal`, choose `2x, dugun`, `3 subdivisions`, and the `Metronomic ideal` timing profile, then switch to `Jitter band`. Point to the landing ring, comparison table, and microtiming strip. Finish with `Run tamper check` and `Run lab self tests`; the audit fingerprint and self-test list demonstrate deterministic verification.
+1. **0 to 5 seconds:** Open the live demo, read the one-sentence problem statement above the fold, and click the 1-click `Run 30s Judge Demo` button once. No audio permission is needed for this proof.
+2. **5 to 12 seconds:** Point to the live proof card. It is not static copy: the button sets a Teentaal dugun stress case at 120 BPM, solves the exact damdar tihai, grades deterministic timing profiles through the real millisecond scorer, compares jitter against the ideal control, and verifies the SHA-256 audit payload.
+3. **12 to 19 seconds:** Scroll to the tihai lab. The same click has synchronized the lab controls, landing ring, palla list, comparison table, microtiming strip, and audit fingerprint, so judges can inspect every computed intermediate.
+4. **19 to 25 seconds:** Return to the avartan player. The demo also set Teentaal and 120 BPM there; press `Play the loop` if sound is desired, and point to the wheel, beat lamps, and theka strip moving from the real scheduler.
+5. **25 to 30 seconds:** In the lab click `Run tamper check` or `Run lab self tests`. The tamper check recomputes the digest and the deterministic self-tests confirm the pure engine behavior offline.
 
 ## Inspiration
 
